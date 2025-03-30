@@ -1,0 +1,23 @@
+public class FSM implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private Set<Character> symbols;
+    private Set<String> states;
+    private Set<String> finalStates;
+    private String initialState;
+    private Map<String, Map<Character, String>> transitions;
+
+    public FSM() {
+        symbols = new HashSet<>();
+        states = new HashSet<>();
+        finalStates = new HashSet<>();
+        transitions = new HashMap<>();
+    }
+
+    public boolean addSymbol(char symbol) {
+        char lowerSymbol = Character.toLowerCase(symbol);
+        if (!Character.isLetterOrDigit(lowerSymbol)) {
+            return false;
+        }
+        return symbols.add(lowerSymbol);
+    }
+}
