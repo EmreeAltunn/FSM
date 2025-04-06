@@ -13,6 +13,26 @@ public class FSM implements Serializable {
         transitions = new HashMap<>();
     }
 
+     public Set<Character> getSymbols() {
+        return symbols;
+    }
+
+    public Set<String> getStates() {
+        return states;
+    }
+
+    public String getInitialState() {
+        return initialState;
+    }
+
+    public Set<String> getFinalStates() {
+        return finalStates;
+    }
+
+    public Map<String, String> getTransitions() {
+        return transitions;
+    }
+
     public boolean addSymbol(char symbol) {
         char lowerSymbol = Character.toLowerCase(symbol);
         if (!Character.isLetterOrDigit(lowerSymbol)) {
