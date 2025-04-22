@@ -6,12 +6,14 @@ public class FSM implements Serializable {
     private String initialState;
     private Map<String, Map<Character, String>> transitions;
 
-    public FSM() {
-        symbols = new HashSet<>();
-        states = new HashSet<>();
-        finalStates = new HashSet<>();
-        transitions = new HashMap<>();
-    }
+    public FSM(Set<Character> symbols, Set<String> states, String initialState,
+                   Set<String> finalStates, Map<String, String> transitions) {
+        this.symbols = new HashSet<>(symbols);
+        this.states = new HashSet<>(states);
+        this.initialState = initialState;
+        this.finalStates = new HashSet<>(finalStates);
+        this.transitions = new HashMap<>(transitions);
+}
 
      public Set<Character> getSymbols() {
         return symbols;
