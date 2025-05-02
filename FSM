@@ -5,6 +5,7 @@ public class FSM implements Serializable {
     private Set<String> finalStates;
     private String initialState;
     private Map<String, Map<Character, String>> transitions;
+    private transient PrintWriter logWriter;
 
     public FSM(Set<Character> symbols, Set<String> states, String initialState,
                    Set<String> finalStates, Map<String, String> transitions) {
@@ -42,7 +43,7 @@ public class FSM implements Serializable {
         }
         return symbols.add(lowerSymbol);
     }
-}
+
 public void start(String[] args) {
         if (args.length > 0) {
             String result = executeCommandFile(args[0]);
@@ -92,3 +93,19 @@ public void start(String[] args) {
             logWriter = null;
         }
     }
+    private String handleLogCommand(String arguments) {
+        String filename = arguments;
+        if (filename.isEmpty()) {
+            if (logWriter != null) { logWriter.close(); logWriter = null; return "STOPPED LOGGING"; }
+            else { return "LOGGING was not enabled"; }
+        }
+        if (logWriter != null) { logWriter.close(); logWriter = null; }
+        try {
+            logWriter = new PrintWriter(new FileWriter(filename, false));
+            return "Logging to file: " + filename;
+        } catch (IOException | SecurityException e) {
+            logWriter = null;
+            return "ERROR: Failed to create log file: " + e.getMessage();
+        }
+    }
+}
