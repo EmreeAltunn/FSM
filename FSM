@@ -100,4 +100,38 @@ public void start(String[] args) {
             return "ERROR: Failed to create log file: " + e.getMessage();
         }
     }
+
+     private String handleSymbolsCommand(String arguments) {
+        if (arguments.isEmpty()) {
+            if (symbols.isEmpty()) return "No symbols defined";
+            return String.join(", ", new TreeSet<>(symbols));
+        }
+        String[] parts = arguments.split("\\s+");
+        List<String> invalidSymbols = new ArrayList<>();
+        List<String> duplicateSymbols = new ArrayList<>();
+        boolean added = false;
+        for (String symbolArg : parts) {
+            if (symbolArg.isEmpty()) continue;
+            String symbolLower = symbolArg.toLowerCase();
+            if (symbolLower.length() == 1 && symbolLower.matches("[a-z0-9]")) {
+                if (symbols.contains(symbolLower)) {
+                    duplicateSymbols.add(symbolArg);
+                } else {
+                    symbols.add(symbolLower);
+                    added = true;
+                }
+            } else {
+                invalidSymbols.add(symbolArg);
+            }
+        }
+        StringBuilder result = new StringBuilder();
+        if (!invalidSymbols.isEmpty()) {
+            result.append("Warning: invalid symbols ").append(String.join(", ", invalidSymbols));
+        }
+        if (!duplicateSymbols.isEmpty()) {
+            if (result.length() > 0) result.append("\n");
+            result.append("Warning ").append(duplicateSymbols.get(0)).append(" was already declared as a symbol");
+        }
+        return result.toString();
+    }
 }
