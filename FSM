@@ -1,22 +1,22 @@
 public class FSM implements Serializable {
     private static final long serialVersionUID = 1L;
-    private Set<Character> symbols;
+    private Set<String> symbols;
     private Set<String> states;
     private Set<String> finalStates;
     private String initialState;
-    private Map<String, Map<Character, String>> transitions;
+    private Map<String, Map<String, String>> transitions;
     private transient PrintWriter logWriter;
 
-    public FSM(Set<Character> symbols, Set<String> states, String initialState,
-                   Set<String> finalStates, Map<String, String> transitions) {
-        this.symbols = new HashSet<>(symbols);
-        this.states = new HashSet<>(states);
+    public FSM() {
+        this.symbols = new HashSet<>();
+        this.states = new HashSet<>();
         this.initialState = initialState;
-        this.finalStates = new HashSet<>(finalStates);
-        this.transitions = new HashMap<>(transitions);
+        this.finalStates = new HashSet<>();
+        this.transitions = new HashMap<>();
+        this.logWriter = null;
 }
 
-     public Set<Character> getSymbols() {
+     public Set<String> getSymbols() {
         return symbols;
     }
 
@@ -34,14 +34,6 @@ public class FSM implements Serializable {
 
     public Map<String, String> getTransitions() {
         return transitions;
-    }
-
-    public boolean addSymbol(char symbol) {
-        char lowerSymbol = Character.toLowerCase(symbol);
-        if (!Character.isLetterOrDigit(lowerSymbol)) {
-            return false;
-        }
-        return symbols.add(lowerSymbol);
     }
 
 public void start(String[] args) {
