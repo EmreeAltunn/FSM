@@ -134,4 +134,78 @@ public void start(String[] args) {
         }
         return result.toString();
     }
+private String handleStatesCommand(String arguments) {
+        if (arguments.isEmpty()) {
+            if (states.isEmpty()) return "No states defined";
+            return String.join(", ", states);
+        }
+        String[] parts = arguments.split("\\s+");
+        boolean added = false;
+        for (String stateArg : parts) {
+            if (stateArg.isEmpty()) continue;
+            String stateUpper = stateArg.toUpperCase();
+            if (isValidStateIdentifier(stateUpper)) {
+                if (states.add(stateUpper)) {
+                    added = true;
+                }
+            }
+        }
+        return "";
+    }
+
+    private boolean isValidStateIdentifier(String state) {
+        return state != null && !state.isEmpty() && state.matches("[a-zA-Z0-9]+");
+    }
+
+    private String handleInitialStateCommand(String arguments) {
+        String stateArg = arguments;
+        if (stateArg.isEmpty()) return "ERROR: Initial state not specified";
+        if (stateArg.contains(" ")) return "ERROR: INITIAL-STATE takes exactly one state argument.";
+
+        String stateUpper = stateArg.toUpperCase();
+        if (!isValidStateIdentifier(stateUpper)) return "ERROR: Invalid state identifier '" + stateArg + "'";
+
+        String warning = "";
+        if (!states.contains(stateUpper)) {
+            states.add(stateUpper);
+            warning = "Warning: " + stateUpper + " was not previously declared as a state";
+        }
+        initialState = stateUpper;
+        return warning;
+    }
+
+
+    private String handleFinalStatesCommand(String arguments) {
+        if (arguments.isEmpty()) return "ERROR: No final states specified";
+        String[] parts = arguments.split("\\s+");
+        List<String> warnings = new ArrayList<>();
+        boolean addedToFinal = false;
+        boolean addedToStates = false;
+
+        for (String stateArg : parts) {
+            if (stateArg.isEmpty()) continue;
+            String stateUpper = stateArg.toUpperCase();
+
+            if (!isValidStateIdentifier(stateUpper)) {
+                continue;
+            }
+
+            String stateWarning = "";
+            if (!states.contains(stateUpper)) {
+                states.add(stateUpper);
+                addedToStates = true;
+                stateWarning = "Warning: " + stateUpper + " was not previously declared as a state";
+                warnings.add(stateWarning);
+            }
+
+            if (finalStates.add(stateUpper)) {
+                addedToFinal = true;
+            }
+        }
+
+        if (!warnings.isEmpty()) {
+            return String.join("\n", warnings);
+        }
+        return "";
+    }
 }
