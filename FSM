@@ -357,4 +357,71 @@ private String handleStatesCommand(String arguments) {
 
         return "";
     }
+
+
+private String handlePrintCommand(String arguments) {
+        String filename = arguments;
+        if (filename.isEmpty()) {
+
+            StringBuilder result = new StringBuilder();
+            TreeSet<String> sortedSymbols = new TreeSet<>(symbols);
+
+            TreeSet<String> sortedStates = new TreeSet<>(states);
+            TreeSet<String> sortedFinalStates = new TreeSet<>(finalStates);
+
+            result.append("SYMBOLS {"); result.append(String.join(",", sortedSymbols)); result.append("}\n");
+            result.append("STATES {"); result.append(String.join(", ", sortedStates)); result.append("}\n");
+
+            if (initialState != null) result.append("INITIAL STATE ").append(initialState).append("\n");
+            result.append("FINAL STATES {"); result.append(String.join(", ", sortedFinalStates)); result.append("}\n");
+            result.append("TRANSITIONS");
+
+            List<String> transitionStrings = new ArrayList<>();
+            List<String> sortedCurrentStates = new ArrayList<>(transitions.keySet()); Collections.sort(sortedCurrentStates);
+            for (String state : sortedCurrentStates) {
+                Map<String, String> stateTransitions = transitions.get(state);
+                List<String> sortedSymbolsForState = new ArrayList<>(stateTransitions.keySet()); Collections.sort(sortedSymbolsForState);
+                for (String symbol : sortedSymbolsForState) {
+
+                    transitionStrings.add(symbol + " " + state + " " + stateTransitions.get(symbol));
+                }
+            }
+            if (!transitionStrings.isEmpty()) {
+                result.append(" ");
+                result.append(String.join(", ", transitionStrings));
+            }
+            return result.toString();
+        } else {
+
+            try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
+                TreeSet<String> sortedSymbols = new TreeSet<>(symbols);
+                TreeSet<String> sortedStates = new TreeSet<>(states);
+                TreeSet<String> sortedFinalStates = new TreeSet<>(finalStates);
+
+                if (!symbols.isEmpty()) { writer.print("SYMBOLS "); writer.print(String.join(" ", sortedSymbols)); writer.println(";"); }
+                if (!states.isEmpty()) { writer.print("STATES "); writer.print(String.join(" ", sortedStates)); writer.println(";"); }
+
+                if (initialState != null) writer.println("INITIAL-STATE " + initialState + ";");
+                if (!finalStates.isEmpty()) { writer.print("FINAL-STATES "); writer.print(String.join(" ", sortedFinalStates)); writer.println(";"); }
+
+                List<String> transitionStrings = new ArrayList<>();
+                List<String> sortedCurrentStates = new ArrayList<>(transitions.keySet()); Collections.sort(sortedCurrentStates);
+                for (String state : sortedCurrentStates) {
+                    Map<String, String> stateTransitions = transitions.get(state);
+                    List<String> sortedSymbolsForState = new ArrayList<>(stateTransitions.keySet()); Collections.sort(sortedSymbolsForState);
+                    for (String symbol : sortedSymbolsForState) {
+                        transitionStrings.add(symbol + " " + state + " " + stateTransitions.get(symbol));
+                    }
+                }
+                if (!transitionStrings.isEmpty()) {
+                    writer.print("TRANSITIONS ");
+                    writer.print(String.join(", ", transitionStrings));
+                    writer.println(";");
+                }
+                return "FSM saved to file: " + filename;
+            } catch (IOException | SecurityException e) {
+                return "ERROR: Failed to write to file: " + e.getMessage();
+            }
+        }
+    }
 }
