@@ -208,4 +208,136 @@ private String handleStatesCommand(String arguments) {
         }
         return "";
     }
+
+    private String handleTransitionsCommand(String arguments) {
+        if (arguments.trim().isEmpty()) return "ERROR: No transition elements provided.";
+
+        String[] transitionElements = arguments.trim().split("\\s*,\\s*");
+        Set<String> errorsFound = new LinkedHashSet<>();
+        Set<String> warningsFound = new LinkedHashSet<>();
+        List<Map<String, String>> validTransitionsToAdd = new ArrayList<>();
+        Map<String, String> transitionsInThisCommand = new HashMap<>();
+        boolean changesMade = false;
+
+        for (String element : transitionElements) {
+            String trimmedElement = element.trim();
+            if (trimmedElement.isEmpty()) {
+                continue;
+            }
+
+            if (trimmedElement.matches(".*\\s[a-zA-Z]\\s+\\d.*")) {
+                // Extract the invalid state (single letter)
+                String invalidState = trimmedElement.replaceAll(".*\\s([a-zA-Z])\\s+\\d.*", "$1").toUpperCase();
+                errorsFound.add("Invalid state " + invalidState);
+                errorsFound.add("comma or semicolon expected");
+                continue;
+            }
+
+            String[] parts = trimmedElement.split("\\s+");
+            if (parts.length != 3) {
+                errorsFound.add("Error: Invalid transition format '" + trimmedElement + "'");
+                continue;
+            }
+
+            String symbolArg = parts[0];
+            String currentArg = parts[1];
+            String nextArg = parts[2];
+            String symbol = symbolArg.toLowerCase();
+            String currentState = currentArg.toUpperCase();
+            String nextState = nextArg.toUpperCase();
+            String transitionKey = currentState + "::" + symbol;
+
+            boolean symbolValid = symbols.contains(symbol);
+            boolean currentStateValid = states.contains(currentState);
+            boolean nextStateValid = states.contains(nextState);
+            boolean elementValid = true;
+
+            if (!symbolValid) {
+                errorsFound.add("Error: invalid symbol " + symbolArg);
+                elementValid = false;
+            }
+            if (!currentStateValid) {
+                errorsFound.add("Error: invalid state " + currentArg);
+                elementValid = false;
+            }
+            if (!nextStateValid) {
+                errorsFound.add("Error: invalid state " + nextArg);
+                elementValid = false;
+            }
+
+            if (currentStateValid && symbolValid) {
+                String existingTargetInCommand = transitionsInThisCommand.get(transitionKey);
+                String existingTargetOverall = transitions.containsKey(currentState) ?
+                        transitions.get(currentState).get(symbol) : null;
+
+                if (existingTargetInCommand != null) {
+                    if (!existingTargetInCommand.equals(nextState)) {
+                        warningsFound.add("Warning: transition already exists for <" + symbolArg + "," + currentArg + ">");
+                    }
+                } else if (existingTargetOverall != null) {
+                    if (!existingTargetOverall.equals(nextState)) {
+                        warningsFound.add("Warning: transition already exists for <" + symbolArg + "," + currentArg + ">");
+                    }
+                }
+            }
+
+            if (elementValid) {
+                Map<String, String> transData = new HashMap<>();
+                transData.put("symbol", symbol);
+                transData.put("currentState", currentState);
+                transData.put("nextState", nextState);
+                validTransitionsToAdd.add(transData);
+                transitionsInThisCommand.put(transitionKey, nextState);
+            }
+        }
+
+        for (Map<String, String> transData : validTransitionsToAdd) {
+            String symbol = transData.get("symbol");
+            String currentState = transData.get("currentState");
+            String nextState = transData.get("nextState");
+            transitions.computeIfAbsent(currentState, k -> new HashMap<>());
+            String previousTarget = transitions.get(currentState).put(symbol, nextState);
+            if (previousTarget == null || !previousTarget.equals(nextState)) {
+                changesMade = true;
+            }
+        }
+
+        List<String> orderedMessages = new ArrayList<>();
+
+        for (String error : errorsFound) {
+            if (error.startsWith("Error: invalid state")) {
+                orderedMessages.add(error);
+            }
+        }
+
+        for (String warning : warningsFound) {
+            if (warning.startsWith("Warning: transition already exists")) {
+                orderedMessages.add(warning);
+            }
+        }
+
+        for (String error : errorsFound) {
+            if (error.startsWith("Invalid state") && !orderedMessages.contains(error)) {
+                orderedMessages.add(error);
+            }
+        }
+
+        for (String error : errorsFound) {
+            if (error.equals("comma or semicolon expected") && !orderedMessages.contains(error)) {
+                orderedMessages.add(error);
+            }
+        }
+
+        for (String error : errorsFound) {
+            if (!orderedMessages.contains(error)) {
+                orderedMessages.add(error);
+            }
+        }
+
+        if (!orderedMessages.isEmpty()) {
+            return String.join(". ", orderedMessages);
+        }
+
+        return "";
+    }
 }
