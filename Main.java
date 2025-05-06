@@ -41,6 +41,61 @@ public class Main {
         String command = tokens[0].toUpperCase();
 
         switch (command) {
+            case "SYMBOLS":
+                for (int i = 1; i < tokens.length; i++) {
+                    String symbol = tokens[i];
+                    System.out.println("Declared symbol: " + symbol);
+                }
+                break;
+
+            case "STATES":
+                for (int i = 1; i < tokens.length; i++) {
+                    String state = tokens[i];
+                    System.out.println("Declared state: " + state);
+                }
+                break;
+
+            case "INITIAL-STATE":
+                if (tokens.length >= 2) {
+                    String initial = tokens[1];
+                    System.out.println("Initial state set to: " + initial);
+                } else {
+                    System.out.println("No initial state provided.");
+                }
+                break;
+
+            case "FINAL-STATES":
+                for (int i = 1; i < tokens.length; i++) {
+                    String finalState = tokens[i];
+                    System.out.println("Declared final state: " + finalState);
+                }
+                break;
+
+            case "TRANSITIONS":
+                String joined = trimmedInput.substring("TRANSITIONS".length()).trim();
+                String[] transitions = joined.split(",");
+                for (String t : transitions) {
+                    String[] parts = t.trim().split("\\s+");
+                    if (parts.length == 3) {
+                        String symbol = parts[0];
+                        String from = parts[1];
+                        String to = parts[2];
+                        System.out.println("Transition: " + symbol + " " + from + " -> " + to);
+                    } else {
+                        System.out.println("Invalid transition format: " + t);
+                    }
+                }
+                break;
+
+            case "EXECUTE":
+                if (tokens.length >= 2) {
+                    String inputStr = tokens[1];
+                    System.out.println("Executing on input: " + inputStr);
+                } else {
+                    System.out.println("No input string provided to EXECUTE.");
+                }
+                break;
+
             case "LOAD":
                 if (tokens.length == 1) {
                     System.out.println("Error: No filename provided for LOAD command");
