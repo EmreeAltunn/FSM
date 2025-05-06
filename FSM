@@ -437,4 +437,13 @@ private String handleCompileCommand(String arguments) {
             return "ERROR: Failed to compile FSM: " + e.getMessage();
         }
     }
+
+    private String handleClearCommand() {
+        symbols.clear();
+        states.clear();
+
+        finalStates.clear();
+        transitions.clear();
+        return "";
+    }
 }
