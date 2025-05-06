@@ -424,4 +424,17 @@ private String handlePrintCommand(String arguments) {
             }
         }
     }
+
+private String handleCompileCommand(String arguments) {
+        String filename = arguments;
+        if (filename.isEmpty()) return "ERROR: No filename specified";
+        if (filename.contains(" ")) return "ERROR: COMPILE filename cannot contain spaces.";
+
+        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(filename))) {
+            out.writeObject(this);
+            return "Compile successfull";
+        } catch (IOException | SecurityException e) {
+            return "ERROR: Failed to compile FSM: " + e.getMessage();
+        }
+    }
 }
