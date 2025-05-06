@@ -446,4 +446,47 @@ private String handleCompileCommand(String arguments) {
         transitions.clear();
         return "";
     }
+private String handleLoadCommand(String arguments) {
+        String filename = arguments;
+        if (filename.isEmpty()) return "ERROR: No filename specified";
+        if (filename.contains(" ")) return "semicolon expected";
+
+        File file = new File(filename);
+        if (!file.exists()) return "ERROR: File not found: " + filename;
+        if (!file.isFile()) return "ERROR: Not a file: " + filename;
+        if (!file.canRead()) return "ERROR: Cannot read file: " + filename;
+
+        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {
+            Object loadedObj = in.readObject();
+            if (loadedObj instanceof FSMDesigner) {
+                FSMDesigner loaded = (FSMDesigner) loadedObj;
+                this.symbols = loaded.symbols != null ? new HashSet<>(loaded.symbols) : new HashSet<>();
+                this.states = loaded.states != null ? new LinkedHashSet<>(loaded.states) : new LinkedHashSet<>();
+                this.initialState = loaded.initialState;
+                this.finalStates = loaded.finalStates != null ? new HashSet<>(loaded.finalStates) : new HashSet<>();
+                this.transitions = loaded.transitions != null ? new HashMap<>(loaded.transitions) : new HashMap<>();
+                return "FSM loaded from binary file: " + filename;
+            } else {
+                return "ERROR: File is not a valid FSMDesigner binary file: " + filename;
+            }
+        } catch (IOException | ClassNotFoundException | ClassCastException e) {
+            StringBuilder commandResults = new StringBuilder();
+            String execResult = executeCommandFileInternal(filename, commandResults);
+            if (execResult.startsWith("ERROR:")) {
+                String combinedResult = commandResults.toString().trim();
+                if (!combinedResult.isEmpty()) {
+                    return combinedResult + "\n" + execResult;
+                } else {
+                    return execResult;
+                }
+            } else {
+                String combinedResult = commandResults.toString().trim();
+                return "FSM definition loaded from text file: " + filename +
+                        (combinedResult.isEmpty() ? "" : "\n" + combinedResult);
+            }
+        } catch (SecurityException e) {
+            return "ERROR: Security error reading file: " + e.getMessage();
+        }
+    }
+
 }
