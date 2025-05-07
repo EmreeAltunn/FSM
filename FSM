@@ -53,6 +53,25 @@ public class FSM implements Serializable {
         return transitions;
     }
 
+ private void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+
+ private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+
+        if (this.states == null) {
+            this.states = new LinkedHashSet<>();
+        } else {
+            this.states = new LinkedHashSet<>(this.states);
+        }
+        if (this.symbols == null) this.symbols = new HashSet<>();
+        if (this.finalStates == null) this.finalStates = new HashSet<>();
+        if (this.transitions == null) this.transitions = new HashMap<>();
+
+        logWriter = null;
+    }
+
 public void start(String[] args) {
         if (args.length > 0) {
             String result = executeCommandFile(args[0]);
