@@ -11,7 +11,7 @@ public class FSM implements Serializable {
     private String initialState;
     private Map<String, Map<String, String>> transitions;
     private transient PrintWriter logWriter;
-    private String versionNo = "2.3";
+    private String versionNo = "2.47.1.windows.1";
 
     public FSM() {
         this.symbols = new HashSet<>();
