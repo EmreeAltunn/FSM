@@ -23,6 +23,7 @@ public class FSM implements Serializable {
     private String initialState;
     private Map<String, Map<String, String>> transitions;
     private transient PrintWriter logWriter;
+    private String versionNo = "2.3";
 
     public FSM() {
         this.symbols = new HashSet<>();
@@ -477,8 +478,8 @@ private String handleLoadCommand(String arguments) {
 
         try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {
             Object loadedObj = in.readObject();
-            if (loadedObj instanceof FSMDesigner) {
-                FSMDesigner loaded = (FSMDesigner) loadedObj;
+            if (loadedObj instanceof FSM) {
+                FSM loaded = (FSM) loadedObj;
                 this.symbols = loaded.symbols != null ? new HashSet<>(loaded.symbols) : new HashSet<>();
                 this.states = loaded.states != null ? new LinkedHashSet<>(loaded.states) : new LinkedHashSet<>();
                 this.initialState = loaded.initialState;
