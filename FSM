@@ -110,6 +110,84 @@ public void start(String[] args) {
             logWriter = null;
         }
     }
+ private String readCommand(Scanner scanner) {
+        StringBuilder commandBuilder = new StringBuilder();
+        boolean semicolonFound = false;
+
+        while (!semicolonFound) {
+            String line = scanner.nextLine(); 
+
+            if (line.trim().isEmpty()) {
+                continue; 
+            }
+
+            if (line.trim().startsWith(";") && commandBuilder.length() == 0) {
+                if (logWriter != null) {
+                    logWriter.println(line.trim());
+                    logWriter.flush();
+                }
+                continue; 
+            }
+
+            int semicolonPos = line.indexOf(';');
+            if (semicolonPos >= 0) {
+                commandBuilder.append(line, 0, semicolonPos + 1);
+                semicolonFound = true;
+            } else {
+                commandBuilder.append(line).append("\n");
+            }
+        }
+        return commandBuilder.toString().trim();
+    }
+    
+    private String processCommand(String command) {
+        if (command == null || command.trim().isEmpty() || command.trim().startsWith(";")) {
+            return "";
+        }
+
+        if (!command.endsWith(";")) {
+            int lastCharIndex = command.length() - 1;
+            while(lastCharIndex >= 0 && Character.isWhitespace(command.charAt(lastCharIndex))) {
+                lastCharIndex--;
+            }
+            if (lastCharIndex < 0 || command.charAt(lastCharIndex) != ';') {
+                return "ERROR: Command missing terminator ';'";
+            }
+        }
+
+
+        int semicolonPos = command.lastIndexOf(';');
+        String commandPart = (semicolonPos >= 0) ? command.substring(0, semicolonPos).trim() : command.trim();
+
+
+        if (commandPart.isEmpty() && command.trim().equals(";")) {
+            return "";
+        }
+        if (commandPart.isEmpty()){
+            return "ERROR: Missing command before ';'";
+        }
+
+        String[] parts = commandPart.split("\\s+", 2);
+        String commandName = parts[0].toUpperCase();
+        String arguments = (parts.length > 1) ? parts[1].trim() : "";
+
+        switch (commandName) {
+            case "EXIT": return "TERMINATED BY USER";
+            case "LOG": return handleLogCommand(arguments);
+            case "SYMBOLS": return handleSymbolsCommand(arguments);
+            case "STATES": return handleStatesCommand(arguments);
+            case "INITIAL-STATE": return handleInitialStateCommand(arguments);
+            case "FINAL-STATES": return handleFinalStatesCommand(arguments);
+            case "TRANSITIONS": return handleTransitionsCommand(arguments);
+            case "PRINT": return handlePrintCommand(arguments);
+            case "COMPILE": return handleCompileCommand(arguments);
+            case "CLEAR": return handleClearCommand();
+            case "LOAD": return handleLoadCommand(arguments);
+            case "EXECUTE": return handleExecuteCommand(arguments);
+            case "SYMBOL": return "Warning: invalid command";
+            default: return "Warning: invalid command " + parts[0];
+        }
+    }
     private String handleLogCommand(String arguments) {
         String filename = arguments;
         if (filename.isEmpty()) {
