@@ -61,50 +61,44 @@ public class FSM implements Serializable {
         logWriter = null;
     }
 
-public void start(String[] args) {
+    public void start(String[] args) {
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        System.out.println("FSM DESIGNER " + versionNo + " " + 
+                         currentDateTime.format(DateTimeFormatter.ofPattern("MMMM d, uuuu, HH:mm", Locale.ENGLISH)));
+        
         if (args.length > 0) {
             String result = executeCommandFile(args[0]);
-
             System.out.print(result);
             return;
         }
-
-        System.out.println("FSM DESIGNER " + versionNo);
-
-        System.out.println(LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMMM d, uuuu, HH:mm", Locale.ENGLISH)));
-
+    
         Scanner scanner = new Scanner(System.in);
         boolean running = true;
-
+    
         while (running) {
             System.out.print("? ");
             String command = readCommand(scanner);
             String result = processCommand(command);
-
-
+    
             if (result != null && !result.isEmpty()) {
-
                 System.out.println(result.trim());
-                System.out.println();
             }
-
-
+    
             if (logWriter != null && command != null && !command.trim().isEmpty() && !command.trim().startsWith(";")) {
                 logWriter.println(command.trim());
                 if (result != null && !result.isEmpty()) {
                     logWriter.println(result.trim());
-                    logWriter.println();
                 }
                 logWriter.flush();
             }
-
+    
             if ("TERMINATED BY USER".equals(result)) {
                 running = false;
             }
         }
-
+    
         scanner.close();
-
+    
         if (logWriter != null) {
             logWriter.close();
             logWriter = null;
@@ -574,5 +568,43 @@ private String handleLoadCommand(String arguments) {
             return "ERROR: Security error reading file: " + e.getMessage();
         }
     }
+    private String handleExecuteCommand(String arguments) {
+        if (arguments.isEmpty()) {
+            return "ERROR: No input string provided";
+        }
+        
+        if (initialState == null) {
+            return "ERROR: No initial state defined";
+        }
+        
+        String inputString = arguments.trim().toLowerCase();
+        StringBuilder resultSequence = new StringBuilder();
+        String currentState = initialState;
+        
+        resultSequence.append(currentState);
+        
+        for (int i = 0; i < inputString.length(); i++) {
+            String symbol = inputString.substring(i, i + 1);
+            
+            if (!symbols.contains(symbol)) {
+                return "ERROR: Invalid symbol '" + symbol + "' at position " + (i + 1);
+            }
+            
+            if (!transitions.containsKey(currentState) || 
+                !transitions.get(currentState).containsKey(symbol)) {
+                return "ERROR: No transition defined for symbol '" + symbol + 
+                       "' in state '" + currentState + "'";
+            }
+            
+            currentState = transitions.get(currentState).get(symbol);
+            
+            resultSequence.append(" ").append(currentState);
+        }
+        
+        String result = finalStates.contains(currentState) ? "YES" : "NO";
+        
+        return resultSequence.toString() + " " + result;
+    }
+
 
 }
