@@ -1,10 +1,13 @@
+import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.PrintWriter;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -446,4 +449,41 @@ private String handleCompileCommand(String arguments) {
         transitions.clear();
         return "";
     }
+    private String handleExecuteCommand(String arguments) {
+        if (arguments.isEmpty()) {
+            return "ERROR: No input string provided";
+        }
+        
+        if (initialState == null) {
+            return "ERROR: No initial state defined";
+        }
+        
+        String inputString = arguments.trim().toLowerCase();
+        StringBuilder resultSequence = new StringBuilder();
+        String currentState = initialState;
+        
+        resultSequence.append(currentState);
+        
+        for (int i = 0; i < inputString.length(); i++) {
+            String symbol = inputString.substring(i, i + 1);
+            
+            if (!symbols.contains(symbol)) {
+                return "ERROR: Invalid symbol '" + symbol + "' at position " + (i + 1);
+            }
+            
+            if (!transitions.containsKey(currentState) || 
+                !transitions.get(currentState).containsKey(symbol)) {
+                return "ERROR: No transition defined for symbol '" + symbol + 
+                       "' in state '" + currentState + "'";
+            }
+            
+            currentState = transitions.get(currentState).get(symbol);
+            
+            resultSequence.append(" ").append(currentState);
+        }
+                String result = finalStates.contains(currentState) ? "YES" : "NO";
+        
+        return resultSequence.toString() + " " + result;
+    }
+
 }
