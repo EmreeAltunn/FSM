@@ -1,22 +1,7 @@
-import java.io.FileOutputStream;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.ObjectOutputStream;
-import java.io.PrintWriter;
-import java.io.Serializable;
+import java.io.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Scanner;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 public class FSM implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -26,6 +11,7 @@ public class FSM implements Serializable {
     private String initialState;
     private Map<String, Map<String, String>> transitions;
     private transient PrintWriter logWriter;
+    private String versionNo = "2.47.1.windows.1";
 
     public FSM() {
         this.symbols = new HashSet<>();
@@ -54,6 +40,25 @@ public class FSM implements Serializable {
 
     public Map<String, String> getTransitions() {
         return transitions;
+    }
+
+ private void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+    }
+
+ private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+
+        if (this.states == null) {
+            this.states = new LinkedHashSet<>();
+        } else {
+            this.states = new LinkedHashSet<>(this.states);
+        }
+        if (this.symbols == null) this.symbols = new HashSet<>();
+        if (this.finalStates == null) this.finalStates = new HashSet<>();
+        if (this.transitions == null) this.transitions = new HashMap<>();
+
+        logWriter = null;
     }
 
 public void start(String[] args) {
@@ -103,6 +108,84 @@ public void start(String[] args) {
         if (logWriter != null) {
             logWriter.close();
             logWriter = null;
+        }
+    }
+ private String readCommand(Scanner scanner) {
+        StringBuilder commandBuilder = new StringBuilder();
+        boolean semicolonFound = false;
+
+        while (!semicolonFound) {
+            String line = scanner.nextLine(); 
+
+            if (line.trim().isEmpty()) {
+                continue; 
+            }
+
+            if (line.trim().startsWith(";") && commandBuilder.length() == 0) {
+                if (logWriter != null) {
+                    logWriter.println(line.trim());
+                    logWriter.flush();
+                }
+                continue; 
+            }
+
+            int semicolonPos = line.indexOf(';');
+            if (semicolonPos >= 0) {
+                commandBuilder.append(line, 0, semicolonPos + 1);
+                semicolonFound = true;
+            } else {
+                commandBuilder.append(line).append("\n");
+            }
+        }
+        return commandBuilder.toString().trim();
+    }
+    
+    private String processCommand(String command) {
+        if (command == null || command.trim().isEmpty() || command.trim().startsWith(";")) {
+            return "";
+        }
+
+        if (!command.endsWith(";")) {
+            int lastCharIndex = command.length() - 1;
+            while(lastCharIndex >= 0 && Character.isWhitespace(command.charAt(lastCharIndex))) {
+                lastCharIndex--;
+            }
+            if (lastCharIndex < 0 || command.charAt(lastCharIndex) != ';') {
+                return "ERROR: Command missing terminator ';'";
+            }
+        }
+
+
+        int semicolonPos = command.lastIndexOf(';');
+        String commandPart = (semicolonPos >= 0) ? command.substring(0, semicolonPos).trim() : command.trim();
+
+
+        if (commandPart.isEmpty() && command.trim().equals(";")) {
+            return "";
+        }
+        if (commandPart.isEmpty()){
+            return "ERROR: Missing command before ';'";
+        }
+
+        String[] parts = commandPart.split("\\s+", 2);
+        String commandName = parts[0].toUpperCase();
+        String arguments = (parts.length > 1) ? parts[1].trim() : "";
+
+        switch (commandName) {
+            case "EXIT": return "TERMINATED BY USER";
+            case "LOG": return handleLogCommand(arguments);
+            case "SYMBOLS": return handleSymbolsCommand(arguments);
+            case "STATES": return handleStatesCommand(arguments);
+            case "INITIAL-STATE": return handleInitialStateCommand(arguments);
+            case "FINAL-STATES": return handleFinalStatesCommand(arguments);
+            case "TRANSITIONS": return handleTransitionsCommand(arguments);
+            case "PRINT": return handlePrintCommand(arguments);
+            case "COMPILE": return handleCompileCommand(arguments);
+            case "CLEAR": return handleClearCommand();
+            case "LOAD": return handleLoadCommand(arguments);
+            case "EXECUTE": return handleExecuteCommand(arguments);
+            case "SYMBOL": return "Warning: invalid command";
+            default: return "Warning: invalid command " + parts[0];
         }
     }
     private String handleLogCommand(String arguments) {
@@ -449,41 +532,47 @@ private String handleCompileCommand(String arguments) {
         transitions.clear();
         return "";
     }
-    private String handleExecuteCommand(String arguments) {
-        if (arguments.isEmpty()) {
-            return "ERROR: No input string provided";
-        }
-        
-        if (initialState == null) {
-            return "ERROR: No initial state defined";
-        }
-        
-        String inputString = arguments.trim().toLowerCase();
-        StringBuilder resultSequence = new StringBuilder();
-        String currentState = initialState;
-        
-        resultSequence.append(currentState);
-        
-        for (int i = 0; i < inputString.length(); i++) {
-            String symbol = inputString.substring(i, i + 1);
-            
-            if (!symbols.contains(symbol)) {
-                return "ERROR: Invalid symbol '" + symbol + "' at position " + (i + 1);
+private String handleLoadCommand(String arguments) {
+        String filename = arguments;
+        if (filename.isEmpty()) return "ERROR: No filename specified";
+        if (filename.contains(" ")) return "semicolon expected";
+
+        File file = new File(filename);
+        if (!file.exists()) return "ERROR: File not found: " + filename;
+        if (!file.isFile()) return "ERROR: Not a file: " + filename;
+        if (!file.canRead()) return "ERROR: Cannot read file: " + filename;
+
+        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {
+            Object loadedObj = in.readObject();
+            if (loadedObj instanceof FSM) {
+                FSM loaded = (FSM) loadedObj;
+                this.symbols = loaded.symbols != null ? new HashSet<>(loaded.symbols) : new HashSet<>();
+                this.states = loaded.states != null ? new LinkedHashSet<>(loaded.states) : new LinkedHashSet<>();
+                this.initialState = loaded.initialState;
+                this.finalStates = loaded.finalStates != null ? new HashSet<>(loaded.finalStates) : new HashSet<>();
+                this.transitions = loaded.transitions != null ? new HashMap<>(loaded.transitions) : new HashMap<>();
+                return "FSM loaded from binary file: " + filename;
+            } else {
+                return "ERROR: File is not a valid FSMDesigner binary file: " + filename;
             }
-            
-            if (!transitions.containsKey(currentState) || 
-                !transitions.get(currentState).containsKey(symbol)) {
-                return "ERROR: No transition defined for symbol '" + symbol + 
-                       "' in state '" + currentState + "'";
+        } catch (IOException | ClassNotFoundException | ClassCastException e) {
+            StringBuilder commandResults = new StringBuilder();
+            String execResult = executeCommandFileInternal(filename, commandResults);
+            if (execResult.startsWith("ERROR:")) {
+                String combinedResult = commandResults.toString().trim();
+                if (!combinedResult.isEmpty()) {
+                    return combinedResult + "\n" + execResult;
+                } else {
+                    return execResult;
+                }
+            } else {
+                String combinedResult = commandResults.toString().trim();
+                return "FSM definition loaded from text file: " + filename +
+                        (combinedResult.isEmpty() ? "" : "\n" + combinedResult);
             }
-            
-            currentState = transitions.get(currentState).get(symbol);
-            
-            resultSequence.append(" ").append(currentState);
+        } catch (SecurityException e) {
+            return "ERROR: Security error reading file: " + e.getMessage();
         }
-                String result = finalStates.contains(currentState) ? "YES" : "NO";
-        
-        return resultSequence.toString() + " " + result;
     }
 
 }
