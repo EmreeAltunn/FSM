@@ -562,7 +562,7 @@ private String handleCompileCommand(String arguments) {
     private String handleClearCommand() {
         symbols.clear();
         states.clear();
-
+        initialState = "null";
         finalStates.clear();
         transitions.clear();
         return "";
