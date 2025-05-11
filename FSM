@@ -16,7 +16,7 @@ public class FSM implements Serializable {
     public FSM() {
         this.symbols = new HashSet<>();
         this.states = new LinkedHashSet<>();
-        this.initialState = initialState;
+        this.initialState = "null";
         this.finalStates = new HashSet<>();
         this.transitions = new HashMap<>();
         this.logWriter = null;
