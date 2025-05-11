@@ -15,32 +15,13 @@ public class FSM implements Serializable {
 
     public FSM() {
         this.symbols = new HashSet<>();
-        this.states = new HashSet<>();
+        this.states = new LinkedHashSet<>();
         this.initialState = initialState;
         this.finalStates = new HashSet<>();
         this.transitions = new HashMap<>();
         this.logWriter = null;
 }
 
-     public Set<String> getSymbols() {
-        return symbols;
-    }
-
-    public Set<String> getStates() {
-        return states;
-    }
-
-    public String getInitialState() {
-        return initialState;
-    }
-
-    public Set<String> getFinalStates() {
-        return finalStates;
-    }
-
-    public Map<String, String> getTransitions() {
-        return transitions;
-    }
 
  private void writeObject(ObjectOutputStream out) throws IOException {
         out.defaultWriteObject();
