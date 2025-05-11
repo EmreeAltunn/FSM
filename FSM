@@ -235,21 +235,60 @@ public void start(String[] args) {
     }
 private String handleStatesCommand(String arguments) {
         if (arguments.isEmpty()) {
-            if (states.isEmpty()) return "No states defined";
+            if (states.isEmpty()) {
+                return "No states defined";
+            }
             return String.join(", ", states);
         }
+
         String[] parts = arguments.split("\\s+");
-        boolean added = false;
+        Set<String> reserved = Set.of(
+                "TRANSITIONS", "INITIAL-STATE", "FINAL-STATES", "SYMBOLS",
+                "STATES", "PRINT", "EXECUTE", "COMPILE", "LOAD", "CLEAR", "EXIT", "LOG"
+        );
+
+        List<String> duplicateStates = new ArrayList<>();
+        List<String> newlyAdded = new ArrayList<>();
+        List<String> statesAlsoSymbols = new ArrayList<>();
+
         for (String stateArg : parts) {
             if (stateArg.isEmpty()) continue;
             String stateUpper = stateArg.toUpperCase();
+
+            if (reserved.contains(stateUpper)) continue;
+
             if (isValidStateIdentifier(stateUpper)) {
-                if (states.add(stateUpper)) {
-                    added = true;
+                if (states.contains(stateUpper)) {
+                    duplicateStates.add(stateUpper);
+                } else {
+                    states.add(stateUpper);
+                    newlyAdded.add(stateUpper);
+                }
+                if (symbols.contains(stateUpper.toLowerCase())) {
+                    statesAlsoSymbols.add(stateUpper);
                 }
             }
         }
-        return "";
+
+        StringBuilder warnings = new StringBuilder();
+        if (!statesAlsoSymbols.isEmpty()) {
+            warnings.append("Warning: ").append(statesAlsoSymbols.get(0))
+                    .append(" is both a symbol and a state");
+        }
+
+        Set<String> repeatedStates = new LinkedHashSet<>(duplicateStates);
+        for (String s : newlyAdded) {
+            if (states.contains(s) && duplicateStates.contains(s)) {
+                repeatedStates.add(s);
+            }
+        }
+
+        if (!repeatedStates.isEmpty()) {
+            if (warnings.length() > 0) warnings.append(", ");
+            warnings.append("states ").append(String.join(", ", repeatedStates)).append(" declared multiple times");
+        }
+
+        return warnings.toString();
     }
 
     private boolean isValidStateIdentifier(String state) {
