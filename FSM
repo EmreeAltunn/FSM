@@ -678,7 +678,7 @@ private String handleLoadCommand(String arguments) {
     }
 
      public static void main(String[] args) {
-        FSMDesigner designer = new FSMDesigner();
+        FSM designer = new FSM();
         designer.start(args);
     }
 
