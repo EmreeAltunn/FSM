@@ -95,7 +95,7 @@ public void start(String[] args) {
         StringBuilder commandBuilder = new StringBuilder();
         boolean semicolonFound = false;
 
-        while (!semicolonFound) {
+        while (!semicolonFound && scanner.hasNextLine()) {
             String line = scanner.nextLine(); 
 
             if (line.trim().isEmpty()) {
@@ -171,11 +171,19 @@ public void start(String[] args) {
     }
     private String handleLogCommand(String arguments) {
         String filename = arguments;
-        if (filename.isEmpty()) {
-            if (logWriter != null) { logWriter.close(); logWriter = null; return "STOPPED LOGGING"; }
-            else { return "LOGGING was not enabled"; }
+       if (filename.isEmpty()) {
+            if (logWriter != null) {
+                logWriter.close();
+                logWriter = null;
+                return "STOPPED LOGGING";
+            } else {
+                return "LOGGING was not enabled";
+            }
         }
-        if (logWriter != null) { logWriter.close(); logWriter = null; }
+        if (logWriter != null) {
+            logWriter.close();
+            logWriter = null;
+        }
         try {
             logWriter = new PrintWriter(new FileWriter(filename, false));
             return "Logging to file: " + filename;
