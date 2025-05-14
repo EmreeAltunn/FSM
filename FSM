@@ -733,7 +733,13 @@ private String handleLoadCommand(String arguments) {
 
      public static void main(String[] args) {
         FSM designer = new FSM();
-        designer.start(args);
+          if (args.length > 0) {
+            String filename = args[0];
+            String result = designer.executeCommandFile(filename);
+            System.out.println(result.trim());
+        } else {
+            designer.start(args);
+        }
     }
 
 }
